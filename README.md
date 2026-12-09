@@ -1,6 +1,6 @@
 # National Tossit League (NTL)
 
-Liga de Tossit de la oficina: 6 jugadores, todos contra todos en 5 jornadas, partidos al mejor de 3 sets y playoffs al mejor de 5.
+Liga de Tossit de la oficina: 6 jugadores, a ida y vuelta en 10 jornadas (dos partidos contra cada rival), partidos al mejor de 3 sets y playoffs al mejor de 5.
 
 **Web:** https://mariovilar1.github.io/ntl/
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>National Tossit League</title>
-<meta name="claude:search" content="National Tossit League (NTL): app para llevar una liga de Tossit de oficina entre seis jugadores, todos contra todos en cinco jornadas. Tiene clasificación con puntos, racha y diferencia de tantos, calendario de jornadas con fechas resultados de cada jornada y un apartado de playoffs. Se entra con usuario y contraseña y se apuntan los marcadores tocando cada partido. Estilo de app deportiva moderna, con cabecera oscura, avatares de colores y tarjetas redondeadas.">
+<meta name="claude:search" content="National Tossit League (NTL): app para llevar una liga de Tossit de oficina entre seis jugadores, a ida y vuelta en diez jornadas. Tiene clasificación con puntos, racha y diferencia de tantos, calendario de jornadas con fechas resultados de cada jornada y un apartado de playoffs. Se entra con usuario y contraseña y se apuntan los marcadores tocando cada partido. Estilo de app deportiva moderna, con cabecera oscura, avatares de colores y tarjetas redondeadas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -74,7 +74,7 @@ html.ok #gate{display:none}
   <div>
    <span class="tag">NTL</span>
    <h1>National Tossit League</h1>
-   <p>6 jugadores · todos contra todos · al mejor de 3 sets</p>
+   <p>6 jugadores · ida y vuelta · al mejor de 3 sets</p>
    <button class="out" id="outBtn" type="button">Cerrar sesión</button>
   </div>
   <svg viewBox="0 0 150 110" aria-hidden="true">
@@ -154,7 +154,7 @@ h3.sec{font-size:17px;margin:28px 0 0}
 <section id="v-calendario" hidden>
  <div class="card">
   <h2>Calendario</h2>
-  <p class="sub">5 jornadas, 3 partidos cada una. Toca un partido para apuntar o corregir el marcador.</p>
+  <p class="sub">10 jornadas, 3 partidos cada una: ida (1-5) y vuelta (6-10). Toca un partido para apuntar o corregir el marcador.</p>
   <div id="cal"></div>
  </div>
 </section>
@@ -248,11 +248,13 @@ dialog input[type=number]{text-align:center;font:800 22px Unbounded,sans-serif}
 <script type="application/json" id="state">{"target":13,"players":["Víctor","Samuel","Mario","Xosé","Carlos","Chema"],"dates":["2026-12-09","","","",""],"results":{}}</script>
 <script>
 {
-const FIX=[[[0,5],[1,4],[2,3]],[[0,4],[5,3],[1,2]],[[0,3],[4,2],[5,1]],[[0,2],[3,1],[4,5]],[[0,1],[2,5],[3,4]]];
+const IDA=[[[0,5],[1,4],[2,3]],[[0,4],[5,3],[1,2]],[[0,3],[4,2],[5,1]],[[0,2],[3,1],[4,5]],[[0,1],[2,5],[3,4]]];
+const FIX=IDA.concat(IDA.map(j=>j.map(([a,b])=>[b,a])));
+const NJ=FIX.length,NP=NJ*3;
 const COL=['#0aa5b8','#ef3e42','#e39a00','#2f6fe0','#16a36a','#ff6b35'];
 const $=s=>document.getElementById(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>{for(const k in s.results){const r=s.results[k];if(typeof r[0]==='number')s.results[k]=[r]}return s};
+const norm=s=>{for(const k in s.results){const r=s.results[k];if(typeof r[0]==='number')s.results[k]=[r]}while(s.dates.length<NJ)s.dates.push('');return s};
 let S=norm(JSON.parse($('state').textContent));
 let art,curJ=0,edit=null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -270,16 +272,16 @@ function table(){
   FIX.forEach((jj,j)=>jj.forEach(([a,b],m)=>{const r=S.results[key(j,m)];if(!r)return;
     const s=sm(r),A=t[a],B=t[b];A.pj++;B.pj++;A.sf+=s.sa;A.sc+=s.sb;B.sf+=s.sb;B.sc+=s.sa;A.tf+=s.pa;A.tc+=s.pb;B.tf+=s.pb;B.tc+=s.pa;
     if(s.wa){A.g++;B.p++;A.pts+=3}else{B.g++;A.p++;B.pts+=3}A.form.push(s.wa);B.form.push(!s.wa)}));
-  const h2h=(x,y)=>{for(let j=0;j<5;j++)for(let m=0;m<3;m++){const[a,b]=FIX[j][m],r=S.results[key(j,m)];if(!r)continue;
-    const s=sm(r);if(a===x&&b===y)return s.wa?-1:1;if(a===y&&b===x)return s.wa?1:-1;}return 0};
+  const h2h=(x,y)=>{let w=0,sd=0;for(let j=0;j<NJ;j++)for(let m=0;m<3;m++){const[a,b]=FIX[j][m],r=S.results[key(j,m)];if(!r)continue;
+    if(!((a===x&&b===y)||(a===y&&b===x)))continue;const s=sm(r),sx=a===x?s.sa:s.sb,sy=a===x?s.sb:s.sa;w+=sx>sy?-1:1;sd+=sy-sx}return w||sd};
   return t.sort((x,y)=>y.pts-x.pts||(y.sf-y.sc)-(x.sf-x.sc)||h2h(x.i,y.i)||(y.tf-y.tc)-(x.tf-x.tc)||y.tf-x.tf||S.players[x.i].localeCompare(S.players[y.i]));
 }
 function renderTable(){
   const t=table(),p=played();
   $('tb').innerHTML=t.map((r,k)=>{const f=r.form.slice(-3);while(f.length<3)f.unshift(null);
     return `<tr class="${k<4?'po':''} ${k===0&&p?'r1':''}"><td class="pos"><span class="rk">${k+1}</span></td><td><span class="pl">${av(r.i)}${nm(r.i)}</span></td><td>${r.pj}</td><td>${r.g}</td><td class="hide-s">${r.p}</td><td class="hide-s"><span class="fm">${f.map(x=>`<i class="${x===null?'':x?'w':'l'}"></i>`).join('')}</span></td><td>${sg(r.sf-r.sc)}</td><td class="hide-s">${sg(r.tf-r.tc)}</td><td class="pts"><b>${r.pts}</b></td></tr>`}).join('');
-  $('progBar').style.width=(p/15*100)+'%';
-  $('progTxt').textContent=p===15?'¡Liga terminada!':`${p}/15 partidos`;
+  $('progBar').style.width=(p/NP*100)+'%';
+  $('progTxt').textContent=p===NP?'¡Liga terminada!':`${p}/${NP} partidos`;
   const L=t[0];
   $('lead').innerHTML=p?`<span class="who">${av(L.i)}<span><small>Líder</small>${nm(L.i)} · ${L.pts} pts</span></span><button class="cfg" id="cfgBtn" type="button">Jugadores y reglas</button>`
     :`<span class="who"><span><small>Temporada 1</small>Aún no se ha jugado ningún partido</span></span><button class="cfg" id="cfgBtn" type="button">Jugadores y reglas</button>`;
@@ -379,7 +381,7 @@ $('cForm').addEventListener('submit',e=>{e.preventDefault();
   if(new Set(ps.map(p=>p.toLowerCase())).size<6){$('cErr').textContent='Hay nombres repetidos.';return}
   S.players=ps;S.target=+$('tgt').value;$('cfg').close();save()});
 
-const v=parseInt(ls.get('ligaTossitView'),10);if(v>=0&&v<5)curJ=v;
+const v=parseInt(ls.get('ligaTossitView'),10);if(v>=0&&v<NJ)curJ=v;
 show(location.hash.slice(1));render();
 const gF=$('gForm'),gE=$('gErr');
 async function login(u,p,quiet){
