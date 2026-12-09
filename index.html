@@ -280,8 +280,9 @@ function renderTable(){
   const t=table(),p=played();
   $('tb').innerHTML=t.map((r,k)=>{const f=r.form.slice(-3);while(f.length<3)f.unshift(null);
     return `<tr class="${k<4?'po':''} ${k===0&&p?'r1':''}"><td class="pos"><span class="rk">${k+1}</span></td><td><span class="pl">${av(r.i)}${nm(r.i)}</span></td><td>${r.pj}</td><td>${r.g}</td><td class="hide-s">${r.p}</td><td class="hide-s"><span class="fm">${f.map(x=>`<i class="${x===null?'':x?'w':'l'}"></i>`).join('')}</span></td><td>${sg(r.sf-r.sc)}</td><td class="hide-s">${sg(r.tf-r.tc)}</td><td class="pts"><b>${r.pts}</b></td></tr>`}).join('');
-  $('progBar').style.width=(p/NP*100)+'%';
-  $('progTxt').textContent=p===NP?'¡Liga terminada!':`${p}/${NP} partidos`;
+  const jd=FIX.filter((jj,j)=>jj.every((_,m)=>S.results[key(j,m)])).length;
+  $('progBar').style.width=(jd/NJ*100)+'%';
+  $('progTxt').textContent=jd===NJ?'¡Liga terminada!':`${jd} de ${NJ} jornadas`;
   const L=t[0];
   $('lead').innerHTML=p?`<span class="who">${av(L.i)}<span><small>Líder</small>${nm(L.i)} · ${L.pts} pts</span></span><button class="cfg" id="cfgBtn" type="button">Jugadores y reglas</button>`
     :`<span class="who"><span><small>Temporada 1</small>Aún no se ha jugado ningún partido</span></span><button class="cfg" id="cfgBtn" type="button">Jugadores y reglas</button>`;
