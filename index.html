@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>National Tossit League</title>
+<meta name="claude:search" content="National Tossit League (NTL): app para llevar una liga de Tossit de oficina entre seis jugadores, todos contra todos en cinco jornadas. Tiene clasificación con puntos, racha y diferencia de tantos, calendario de jornadas con fechas resultados de cada jornada y un apartado de playoffs. Se entra con usuario y contraseña y se apuntan los marcadores tocando cada partido. Estilo de app deportiva moderna, con cabecera oscura, avatares de colores y tarjetas redondeadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: modern sports app, confident and clean
+   IDEA: a league app's match centre, scoreboard first
+   PICTURE: deep teal header with the leader spotlight, then the standings card
+   COLOUR and TYPE: deep teal + white, tossit cyan/red/yellow accents; Unbounded + Plus Jakarta Sans
+   LAYOUT: hero band, floating segmented tabs, rounded cards in one column */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f4,#091418);--card:light-dark(#ffffff,#112127);--soft:light-dark(#f2f6f7,#17292f);--ink:light-dark(#0c1a1e,#e9f2f3);--mut:light-dark(#5f7177,#8ea3a9);--line:light-dark(#e2eaec,#1f343b);--hero:#06343b;--cy:#12c2d6;--rd:#ef3e42;--yl:#ffc233;--shc:light-dark(#0c1a1e12,#00000066);--sh:0 1px 2px var(--shc),0 8px 24px var(--shc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance;font-family:Unbounded,system-ui,sans-serif;font-weight:800}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(4vw,16px)}
+.av{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:800;font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+html:not(.ok) body>:not(#gate):not(script):not(style){display:none!important}
+html.ok #gate{display:none}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(120% 120% at 100% 0,#0d5a63 0,#06343b 55%,#04252a 100%);color:#fff}
+.gc{width:min(380px,100%);background:#ffffff12;border:1px solid #ffffff26;border-radius:26px;padding:28px 22px;backdrop-filter:blur(8px);box-shadow:0 30px 80px #0006}
+.gc h1{font-size:clamp(26px,6vw,32px);margin:14px 0 6px}
+.gc p{margin:0 0 18px;color:#bfe3e7;font-size:15px}
+.gc label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+.gc input{width:100%;min-height:48px;border-radius:14px;border:1px solid #ffffff33;background:#ffffffeb;color:#0c1a1e;padding:10px 14px;font-size:16px}
+.gc button{width:100%;min-height:50px;margin-top:20px;border:0;border-radius:14px;background:#ffc233;color:#1b1400;font:800 15px Unbounded,sans-serif}
+.gerr{min-height:1.4em;margin:12px 0 0;color:#ffb3b5;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<div id="gate">
+ <form class="gc" id="gForm" autocomplete="on">
+  <span class="tag">NTL</span>
+  <h1>National Tossit League</h1>
+  <p>Entra para ver la liga y apuntar resultados.</p>
+  <label for="gU">Usuario</label><input id="gU" name="username" autocomplete="username" autocapitalize="characters" required>
+  <label for="gP">Contraseña</label><input id="gP" name="password" type="password" autocomplete="current-password" required>
+  <p class="gerr" id="gErr" role="alert"></p>
+  <button type="submit">Entrar</button>
+ </form>
+</div>
+<style>
+.hero{background:radial-gradient(120% 140% at 100% 0,#0d5a63 0,var(--hero) 55%,#04252a 100%);color:#fff;padding:26px 0 58px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.tag{display:inline-block;font:800 12px/1 Unbounded,sans-serif;letter-spacing:.04em;background:var(--yl);color:#1b1400;padding:6px 9px;border-radius:7px}
+.hero h1{font-size:clamp(30px,6vw,48px);margin-top:12px}
+.hero p{margin:8px 0 0;color:#bfe3e7;font-size:15px}
+.hero svg{width:150px;height:110px}
+.lead{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#ffffff14;border:1px solid #ffffff22;border-radius:18px;padding:12px 14px;backdrop-filter:blur(6px)}
+.lead .who{display:flex;align-items:center;gap:10px;font-weight:700}
+.lead small{display:block;color:#a9d3d8;font-weight:600;font-size:12px}
+.out{display:block;margin-top:12px;border:1px solid #ffffff40;background:none;color:#fff;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px}
+.cfg{border:0;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700;background:#fff;color:var(--hero)}
+@media(max-width:600px){.hero svg{width:96px;height:72px}}
+.tabs{position:sticky;top:8px;z-index:5;margin-top:-28px}
+.seg{display:flex;gap:4px;padding:5px;border-radius:999px;background:light-dark(#ffffffe0,#112127e0);backdrop-filter:blur(10px);box-shadow:var(--sh);overflow-x:auto}
+.seg button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700;color:var(--mut);transition:background .2s,color .2s}
+.seg button[aria-selected=true]{background:var(--hero);color:#fff}
+:root[data-theme=dark] .seg button[aria-selected=true]{background:var(--cy);color:#04252a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-selected=true]{background:var(--cy);color:#04252a}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <span class="tag">NTL</span>
+   <h1>National Tossit League</h1>
+   <p>6 jugadores · todos contra todos · al mejor de 3 sets</p>
+   <button class="out" id="outBtn" type="button">Cerrar sesión</button>
+  </div>
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+   <defs><g id="dart"><ellipse cx="0" cy="0" rx="12" ry="4.5"/><rect x="-3" y="-28" width="6" height="28" rx="3"/><path d="M0-25l-11-17h22z"/></g>
+   <radialGradient id="gl"><stop offset="0" stop-color="#12c2d6" stop-opacity=".55"/><stop offset="1" stop-color="#12c2d6" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="78" cy="88" r="60" fill="url(#gl)"/>
+   <ellipse cx="78" cy="96" rx="64" ry="8" fill="#000" opacity=".25"/>
+   <g fill="#0c1a1e" stroke="#ffffff55" transform="translate(76 92)"><use href="#dart"/></g>
+   <g fill="#ef3e42" transform="translate(46 94) rotate(-16)"><use href="#dart"/></g>
+   <g fill="#ffc233" transform="translate(106 90) rotate(12)"><use href="#dart"/></g>
+   <g fill="#12c2d6" transform="translate(132 98) rotate(26)"><use href="#dart"/></g>
+  </svg>
+  <div class="lead" id="lead"></div>
+ </div>
+</header>
+<div class="tabs wrap"><div class="seg" role="tablist">
+ <button role="tab" data-v="clasificacion" aria-selected="true">Clasificación</button>
+ <button role="tab" data-v="calendario" aria-selected="false">Calendario</button>
+ <button role="tab" data-v="resultados" aria-selected="false">Resultados</button>
+ <button role="tab" data-v="playoffs" aria-selected="false">Playoffs</button>
+</div></div>
+
+<style>
+main{padding:22px 0 48px}
+section[hidden]{display:none}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:20px}
+h2{font-size:clamp(22px,4vw,28px);margin:6px 0 4px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--mut);font-weight:700;text-align:right;padding:6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+td.pos{width:2.4em;text-align:center}
+.rk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:800;font-size:13px;background:var(--soft)}
+tr.po .rk{background:var(--cy);color:#04252a}
+tr.r1 .rk{background:var(--yl);color:#1b1400}
+.pl{display:flex;align-items:center;gap:10px;font-weight:700}
+td.pts b{display:inline-block;min-width:2.2em;text-align:center;padding:4px 8px;border-radius:9px;background:var(--hero);color:#fff;font-size:15px}
+.fm{display:inline-flex;gap:3px}.fm i{width:9px;height:9px;border-radius:50%;background:var(--line)}.fm i.w{background:#19b36b}.fm i.l{background:var(--rd)}
+.hide-s{}
+@media(max-width:600px){table{font-size:14px}.hide-s{display:none}td,th{padding-inline:3px}.av{width:28px;height:28px;font-size:11px}.card{padding:14px;border-radius:18px}}
+.prog{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:14px;color:var(--mut)}
+.bar{flex:1;height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--cy),var(--yl));transition:width .6s}
+.semis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:16px}
+.semi{border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:var(--sh)}
+.semi b{display:block;font-size:12px;color:var(--mut);font-weight:700;margin-bottom:8px}
+.vs{display:flex;align-items:center;gap:8px;font-weight:700;flex-wrap:wrap}.vs em{font-style:normal;color:var(--mut);font-size:13px}
+h3.sec{font-size:17px;margin:28px 0 0}
+</style>
+<main class="wrap">
+<section id="v-clasificacion">
+ <div class="card">
+  <h2>Clasificación</h2>
+  <p class="sub">Victoria 3 pts · desempate: diferencia de sets, cara a cara y diferencia de tantos · azul: playoff</p>
+  <table><thead><tr><th style="text-align:center">#</th><th>Jugador</th><th>PJ</th><th>G</th><th class="hide-s">P</th><th class="hide-s">Racha</th><th>Sets</th><th class="hide-s">Tantos</th><th>Pts</th></tr></thead><tbody id="tb"></tbody></table>
+  <div class="prog"><div class="bar"><i id="progBar" style="width:0"></i></div><span id="progTxt"></span></div>
+ </div>
+</section>
+
+<style>
+.jor{margin-bottom:14px}
+.jh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.jh h3{font-size:18px}
+.jh input{border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px;background:var(--soft);font-size:16px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;width:100%;border:0;background:var(--soft);border-radius:16px;padding:10px 12px;margin-top:8px;min-height:58px;text-align:left;transition:transform .15s}
+.m:hover{transform:translateY(-1px)}
+.m .s{display:flex;align-items:center;gap:8px;font-weight:600}
+.m .s.b{flex-direction:row-reverse;text-align:right}
+.m .sc{font:800 17px Unbounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;min-width:4.6em}
+.m .sc small,.sets{display:block;font:600 11px "Plus Jakarta Sans",sans-serif;color:var(--mut);margin-top:3px;white-space:nowrap}
+.m .pend{font-size:12px;font-weight:700;color:var(--hero);background:light-dark(#d9f5f8,#0f3c43);border-radius:999px;padding:6px 10px;white-space:nowrap}
+:root[data-theme=dark] .m .pend{color:var(--cy)}
+.m .w{font-weight:800}.m .l{color:var(--mut)}
+@media(max-width:600px){.m .s .av{display:none}}
+</style>
+<section id="v-calendario" hidden>
+ <div class="card">
+  <h2>Calendario</h2>
+  <p class="sub">5 jornadas, 3 partidos cada una. Toca un partido para apuntar o corregir el marcador.</p>
+  <div id="cal"></div>
+ </div>
+</section>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin-bottom:14px}
+.chip{flex:none;border:0;background:var(--card);box-shadow:var(--sh);border-radius:14px;padding:8px 14px;min-height:48px;font-weight:800;text-align:left;line-height:1.15}
+.chip small{display:block;font-weight:600;font-size:11px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--hero);color:#fff}.chip[aria-pressed=true] small{color:#a9d3d8}
+.res{display:grid;gap:12px}
+.rc{width:100%;border:0;text-align:left;background:var(--card);box-shadow:var(--sh);border-radius:20px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:8px;column-gap:12px;align-items:center}
+.rc .p{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600}
+.rc .n{font:800 30px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.rc .win{font-weight:800}.rc .lose{color:var(--mut)}.rc .lose+.n{color:var(--mut)}
+.rc .meta{grid-column:1/-1;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+.rc.pend .meta{color:var(--hero);font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:14px}
+.st{background:var(--card);box-shadow:var(--sh);border-radius:18px;padding:12px 16px;font-size:13px;color:var(--mut)}
+.st b{display:block;color:var(--ink);font:800 20px/1.2 Unbounded,sans-serif;margin-top:4px}
+.note{font-size:13px;color:var(--mut);text-align:center;margin-top:26px}
+</style>
+<section id="v-resultados" hidden>
+ <h2 id="resTitle" style="margin:6px 0 2px">Jornada 1</h2>
+ <p class="sub" id="resSub"></p>
+ <div class="chips" id="chips"></div>
+ <div class="res" id="res"></div>
+ <div class="sum" id="sum"></div>
+</section>
+<style>
+.po-card{text-align:center;padding:30px 20px 26px}
+.soon{display:inline-block;font:800 12px/1 Unbounded,sans-serif;background:var(--yl);color:#1b1400;padding:8px 12px;border-radius:999px;margin-bottom:14px}
+.po-card h2{font-size:clamp(26px,5vw,36px)}
+.po-card p{color:var(--mut);max-width:44ch;margin:10px auto 0}
+.br{width:100%;max-width:520px;height:auto;margin:22px auto 0;display:block;opacity:.55}
+.br rect{fill:var(--soft);stroke:var(--line)}.br path{fill:none;stroke:var(--mut);stroke-width:2}.br text{fill:var(--mut);font:700 13px "Plus Jakarta Sans",sans-serif}
+</style>
+<section id="v-playoffs" hidden>
+ <div class="card po-card">
+  <span class="soon">Próximamente</span>
+  <h2>Playoffs</h2>
+  <p>Los 4 primeros de la clasificación jugarán las semifinales y la gran final de la NTL, todas al mejor de 5 sets. Se abrirán al terminar la liga regular.</p>
+  <svg class="br" viewBox="0 0 520 200" aria-hidden="true">
+   <rect x="10" y="20" width="200" height="48" rx="12"/><text x="110" y="49" text-anchor="middle">1.º vs 4.º</text>
+   <rect x="10" y="132" width="200" height="48" rx="12"/><text x="110" y="161" text-anchor="middle">2.º vs 3.º</text>
+   <path d="M210 44h40v112h-40M250 100h50"/>
+   <rect x="300" y="76" width="200" height="48" rx="12"/><text x="400" y="105" text-anchor="middle">Final</text>
+  </svg>
+ </div>
+</section>
+<p class="note" id="sync"></p>
+</main>
+
+<style>
+dialog{border:0;border-radius:24px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 24px 70px #0006}
+dialog::backdrop{background:#04252acc;backdrop-filter:blur(3px)}
+dialog h3{font-size:20px;margin-bottom:4px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;margin-top:12px}
+.fld label{font-weight:700}
+dialog input,dialog select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px;background:var(--soft)}
+dialog input[type=number]{text-align:center;font:800 22px Unbounded,sans-serif}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.btn{border:0;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700;background:var(--soft)}
+.btn.pri{background:var(--hero);color:#fff}
+.btn.del{margin-right:auto;color:var(--rd);background:none;padding-inline:4px}
+.err{color:var(--rd);font-size:14px;min-height:1.4em;margin:10px 0 0}
+.plg{display:grid;gap:8px;margin-top:12px}
+.sg{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
+.sg span{font-weight:700;font-size:14px;color:var(--mut)}.sgh b{text-align:center;font-size:14px;overflow-wrap:anywhere}
+</style>
+<dialog id="dlg">
+ <form id="mForm" method="dialog">
+  <h3 id="mTitle">Resultado</h3>
+  <p class="sub" id="mHint" style="margin:0"></p>
+  <div class="sg sgh"><span></span><b id="lA"></b><b id="lB"></b></div>
+  <div id="setRows"></div>
+  <p class="err" id="mErr"></p>
+  <div class="acts"><button type="button" class="btn del" id="mDel">Borrar resultado</button><button type="button" class="btn" id="mCancel">Cancelar</button><button class="btn pri">Guardar</button></div>
+ </form>
+</dialog>
+<dialog id="cfg">
+ <form id="cForm" method="dialog">
+  <h3>Jugadores y reglas</h3>
+  <div class="plg" id="plIn"></div>
+  <div class="fld"><label for="tgt">Cada set a</label><select id="tgt"><option value="7">7</option><option value="11">11</option><option value="13">13</option></select></div>
+  <p class="err" id="cErr"></p>
+  <div class="acts"><button type="button" class="btn" id="cCancel" style="margin-left:auto">Cancelar</button><button class="btn pri">Guardar</button></div>
+ </form>
+</dialog>
+
+<script src="config.js"></script>
+<script type="application/json" id="state">{"target":13,"players":["Víctor","Samuel","Mario","Xosé","Carlos","Chema"],"dates":["2026-12-09","","","",""],"results":{}}</script>
+<script>
+{
+const FIX=[[[0,5],[1,4],[2,3]],[[0,4],[5,3],[1,2]],[[0,3],[4,2],[5,1]],[[0,2],[3,1],[4,5]],[[0,1],[2,5],[3,4]]];
+const COL=['#0aa5b8','#ef3e42','#e39a00','#2f6fe0','#16a36a','#ff6b35'];
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>{for(const k in s.results){const r=s.results[k];if(typeof r[0]==='number')s.results[k]=[r]}return s};
+let S=norm(JSON.parse($('state').textContent));
+let art,curJ=0,edit=null;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const nm=i=>esc(S.players[i]);
+const av=i=>`<span class="av" style="background:${COL[i]}">${esc(S.players[i].slice(0,2).toUpperCase())}</span>`;
+const key=(j,m)=>j+'-'+m;
+const played=()=>Object.keys(S.results).length;
+// result = array of set scores [[a,b],...]; best of 3
+function sm(r){let sa=0,sb=0,pa=0,pb=0;r.forEach(([x,y])=>{pa+=x;pb+=y;x>y?sa++:sb++});return{sa,sb,pa,pb,wa:sa>sb}}
+const setsTxt=r=>r.map(s=>s[0]+'-'+s[1]).join(' · ');
+const sg=n=>(n>0?'+':'')+n;
+
+function table(){
+  const t=S.players.map((_,i)=>({i,pj:0,g:0,p:0,sf:0,sc:0,tf:0,tc:0,pts:0,form:[]}));
+  FIX.forEach((jj,j)=>jj.forEach(([a,b],m)=>{const r=S.results[key(j,m)];if(!r)return;
+    const s=sm(r),A=t[a],B=t[b];A.pj++;B.pj++;A.sf+=s.sa;A.sc+=s.sb;B.sf+=s.sb;B.sc+=s.sa;A.tf+=s.pa;A.tc+=s.pb;B.tf+=s.pb;B.tc+=s.pa;
+    if(s.wa){A.g++;B.p++;A.pts+=3}else{B.g++;A.p++;B.pts+=3}A.form.push(s.wa);B.form.push(!s.wa)}));
+  const h2h=(x,y)=>{for(let j=0;j<5;j++)for(let m=0;m<3;m++){const[a,b]=FIX[j][m],r=S.results[key(j,m)];if(!r)continue;
+    const s=sm(r);if(a===x&&b===y)return s.wa?-1:1;if(a===y&&b===x)return s.wa?1:-1;}return 0};
+  return t.sort((x,y)=>y.pts-x.pts||(y.sf-y.sc)-(x.sf-x.sc)||h2h(x.i,y.i)||(y.tf-y.tc)-(x.tf-x.tc)||y.tf-x.tf||S.players[x.i].localeCompare(S.players[y.i]));
+}
+function renderTable(){
+  const t=table(),p=played();
+  $('tb').innerHTML=t.map((r,k)=>{const f=r.form.slice(-3);while(f.length<3)f.unshift(null);
+    return `<tr class="${k<4?'po':''} ${k===0&&p?'r1':''}"><td class="pos"><span class="rk">${k+1}</span></td><td><span class="pl">${av(r.i)}${nm(r.i)}</span></td><td>${r.pj}</td><td>${r.g}</td><td class="hide-s">${r.p}</td><td class="hide-s"><span class="fm">${f.map(x=>`<i class="${x===null?'':x?'w':'l'}"></i>`).join('')}</span></td><td>${sg(r.sf-r.sc)}</td><td class="hide-s">${sg(r.tf-r.tc)}</td><td class="pts"><b>${r.pts}</b></td></tr>`}).join('');
+  $('progBar').style.width=(p/15*100)+'%';
+  $('progTxt').textContent=p===15?'¡Liga terminada!':`${p}/15 partidos`;
+  const L=t[0];
+  $('lead').innerHTML=p?`<span class="who">${av(L.i)}<span><small>Líder</small>${nm(L.i)} · ${L.pts} pts</span></span><button class="cfg" id="cfgBtn" type="button">Jugadores y reglas</button>`
+    :`<span class="who"><span><small>Temporada 1</small>Aún no se ha jugado ningún partido</span></span><button class="cfg" id="cfgBtn" type="button">Jugadores y reglas</button>`;
+}
+function side(i,cls,b){return `<span class="s ${b?'b':''} ${cls}">${av(i)}<span>${nm(i)}</span></span>`}
+function matchBtn(j,m){
+  const[a,b]=FIX[j][m],r=S.results[key(j,m)];
+  if(!r)return `<button class="m" data-j="${j}" data-m="${m}">${side(a,'')}<span class="pend">+ Resultado</span>${side(b,'',1)}</button>`;
+  const s=sm(r);
+  return `<button class="m" data-j="${j}" data-m="${m}">${side(a,s.wa?'w':'l')}<span class="sc">${s.sa} – ${s.sb}<small>${setsTxt(r)}</small></span>${side(b,s.wa?'l':'w',1)}</button>`;
+}
+function fmtDate(d){if(!d)return '';const[y,mo,da]=d.split('-').map(Number);return new Date(y,mo-1,da).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
+function renderCal(){
+  $('cal').innerHTML=FIX.map((jj,j)=>`<div class="jor"><div class="jh"><h3>Jornada ${j+1}</h3><input type="date" aria-label="Fecha de la jornada ${j+1}" data-d="${j}" value="${esc(S.dates[j]||'')}"></div>${jj.map((_,m)=>matchBtn(j,m)).join('')}</div>`).join('');
+}
+function renderRes(){
+  $('chips').innerHTML=FIX.map((jj,j)=>{const n=jj.filter((_,m)=>S.results[key(j,m)]).length;const d=S.dates[j];
+    return `<button class="chip" data-c="${j}" aria-pressed="${j===curJ}">J${j+1}<small>${n}/3${d?' · '+esc(fmtDate(d).split(',')[1]||''):''}</small></button>`}).join('');
+  const d=S.dates[curJ];
+  $('resTitle').textContent=`Jornada ${curJ+1}`;
+  $('resSub').textContent=d?fmtDate(d):'Sin fecha: ponla en el calendario';
+  let tot=0,sets=0,tight=0;
+  $('res').innerHTML=FIX[curJ].map(([a,b],m)=>{const r=S.results[key(curJ,m)];
+    if(!r)return `<button class="rc pend" data-j="${curJ}" data-m="${m}"><span class="p">${av(a)}${nm(a)}</span><span class="n">–</span><span class="p">${av(b)}${nm(b)}</span><span class="n">–</span><span class="meta">Pendiente · toca para apuntar el marcador</span></button>`;
+    const s=sm(r);tot+=s.pa+s.pb;sets+=r.length;if(r.length===3)tight++;
+    return `<button class="rc" data-j="${curJ}" data-m="${m}"><span class="p ${s.wa?'win':'lose'}">${av(a)}${nm(a)}</span><span class="n">${s.sa}</span><span class="p ${s.wa?'lose':'win'}">${av(b)}${nm(b)}</span><span class="n">${s.sb}</span><span class="meta">Sets: ${setsTxt(r)} · gana ${nm(s.wa?a:b)}</span></button>`}).join('');
+  const n=FIX[curJ].filter((_,m)=>S.results[key(curJ,m)]).length;
+  $('sum').innerHTML=n?`<div class="st">Jugados<b>${n}/3</b></div><div class="st">Sets disputados<b>${sets}</b></div><div class="st">Al tercer set<b>${tight}</b></div><div class="st">Tantos<b>${tot}</b></div>`:'';
+}
+function render(){renderTable();renderCal();renderRes()}
+
+function show(v){if(!['clasificacion','calendario','resultados','playoffs'].includes(v))v='clasificacion';
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  try{history.replaceState(null,'','#'+b.dataset.v)}catch(_){location.hash=b.dataset.v}show(b.dataset.v)});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+const CFG=window.NTL_CONFIG||{};
+let cred=null,ver=0;
+async function rpc(fn,body){
+  const r=await fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+CFG.key},body:JSON.stringify(body)});
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(_){}
+  if(!r.ok){const e=new Error((j&&j.message)||t||String(r.status));e.code=j&&j.code;throw e}
+  return j}
+async function load(){const d=await rpc('ntl_load',{u:cred.u,p:cred.p});S=norm(d.data);ver=d.version;render()}
+const sync=t=>$('sync').textContent=t;
+async function save(){
+  render();sync('Guardando…');
+  try{ver=await rpc('ntl_save',{u:cred.u,p:cred.p,d:S,v:ver});sync('Guardado para todos.')}
+  catch(e){
+    if(e.code==='40001'){sync('Otra persona guardó a la vez: se ha cargado su versión. Vuelve a apuntar tu cambio.');await load().catch(()=>{})}
+    else if(e.code==='28P01')logout('La contraseña ha cambiado. Vuelve a entrar.');
+    else sync('No se pudo guardar. Revisa la conexión y prueba otra vez.')}
+}
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('#cfgBtn')){openCfg();return}
+  const m=e.target.closest('[data-j]');if(m){openM(+m.dataset.j,+m.dataset.m);return}
+  const c=e.target.closest('[data-c]');if(c){curJ=+c.dataset.c;ls.set('ligaTossitView',String(curJ));renderRes()}
+});
+$('cal').addEventListener('change',e=>{const d=e.target.dataset.d;if(d==null)return;S.dates[+d]=e.target.value;save()});
+
+function openM(j,m){edit={j,m};const[a,b]=FIX[j][m],r=S.results[key(j,m)]||[];
+  $('mTitle').textContent=`Jornada ${j+1}`;$('mHint').textContent=`Al mejor de 3 sets · cada set a ${S.target} puntos. Deja el set 3 vacío si no hizo falta.`;
+  $('lA').textContent=S.players[a];$('lB').textContent=S.players[b];
+  $('setRows').innerHTML=[0,1,2].map(k=>`<div class="sg"><span>Set ${k+1}</span><input type="number" inputmode="numeric" min="0" max="99" aria-label="Set ${k+1}, ${esc(S.players[a])}" id="s${k}a" value="${r[k]?r[k][0]:''}"><input type="number" inputmode="numeric" min="0" max="99" aria-label="Set ${k+1}, ${esc(S.players[b])}" id="s${k}b" value="${r[k]?r[k][1]:''}"></div>`).join('');
+  $('mErr').textContent='';$('mDel').hidden=!r.length;
+  $('dlg').showModal();$('s0a').focus()}
+$('mCancel').onclick=()=>$('dlg').close();
+$('mDel').onclick=()=>{delete S.results[key(edit.j,edit.m)];$('dlg').close();save()};
+function checkSets(){
+  const T=S.target,sets=[];
+  for(let k=0;k<3;k++){const x=$('s'+k+'a').value.trim(),y=$('s'+k+'b').value.trim();
+    if(x===''&&y===''){if(k<2)return `Faltan los tantos del set ${k+1}.`;continue}
+    const a=parseInt(x,10),b=parseInt(y,10);
+    if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0)return `Completa los dos marcadores del set ${k+1}.`;
+    if(a===b)return `El set ${k+1} no puede acabar en empate.`;
+    if(Math.max(a,b)<T)return `En el set ${k+1}, el ganador tiene que llegar a ${T}.`;
+    if(Math.min(a,b)>=T)return `En el set ${k+1}, el perdedor no puede llegar a ${T}.`;
+    sets.push([a,b])}
+  const w=sets.slice(0,2).map(s=>s[0]>s[1]);
+  if(sets.length===3&&w[0]===w[1])return 'Con 2-0 en sets ya no se juega el tercero: déjalo vacío.';
+  if(sets.length===2&&w[0]!==w[1])return 'Van 1-1 en sets: falta el tercer set.';
+  return sets}
+$('mForm').addEventListener('submit',e=>{e.preventDefault();
+  const r=checkSets();if(typeof r==='string'){$('mErr').textContent=r;return}
+  S.results[key(edit.j,edit.m)]=r;$('dlg').close();save()});
+
+function openCfg(){
+  $('plIn').innerHTML=S.players.map((p,i)=>`<input aria-label="Jugador ${i+1}" maxlength="24" data-p="${i}" value="${esc(p)}">`).join('');
+  $('tgt').value=String(S.target);$('cErr').textContent='';$('cfg').showModal()}
+$('cCancel').onclick=()=>$('cfg').close();
+$('cForm').addEventListener('submit',e=>{e.preventDefault();
+  const ps=[...document.querySelectorAll('[data-p]')].map(i=>i.value.trim());
+  if(ps.some(p=>!p)){$('cErr').textContent='Pon nombre a los 6 jugadores.';return}
+  if(new Set(ps.map(p=>p.toLowerCase())).size<6){$('cErr').textContent='Hay nombres repetidos.';return}
+  S.players=ps;S.target=+$('tgt').value;$('cfg').close();save()});
+
+const v=parseInt(ls.get('ligaTossitView'),10);if(v>=0&&v<5)curJ=v;
+show(location.hash.slice(1));render();
+const gF=$('gForm'),gE=$('gErr');
+async function login(u,p,quiet){
+  cred={u,p};
+  try{await load();ls.set('ntlCred',JSON.stringify(cred));document.documentElement.classList.add('ok');gE.textContent='';sync('Los cambios se guardan para todos.');return true}
+  catch(e){cred=null;if(!quiet)gE.textContent=e.code==='28P01'?'Usuario o contraseña incorrectos.':'No se pudo conectar con la base de datos. Prueba otra vez.';return false}}
+function logout(msg){cred=null;try{localStorage.removeItem('ntlCred')}catch(_){}document.documentElement.classList.remove('ok');gE.textContent=msg||'';window.scrollTo(0,0)}
+gF.addEventListener('submit',async e=>{e.preventDefault();gE.textContent='';
+  if(!CFG.url||!CFG.key){gE.textContent='Falta configurar la base de datos (config.js).';return}
+  const btn=gF.querySelector('button');btn.disabled=true;btn.textContent='Entrando…';
+  const ok=await login($('gU').value.trim(),$('gP').value,false);
+  btn.disabled=false;btn.textContent='Entrar';
+  $('gP').value='';if(ok)window.scrollTo(0,0);else $('gP').focus()});
+$('outBtn').onclick=()=>logout();
+{const sv=ls.get('ntlCred');if(sv&&CFG.url){try{const c=JSON.parse(sv);gE.textContent='Entrando…';login(c.u,c.p,true).then(ok=>{if(!ok)logout()})}catch(_){}}}
+setInterval(()=>{if(cred&&document.visibilityState==='visible'&&!$('dlg').open&&!$('cfg').open)load().catch(()=>{})},30000);
+}
+</script>
+</body>
+</html>
