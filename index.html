@@ -129,7 +129,7 @@ h3.sec{font-size:17px;margin:28px 0 0}
 <section id="v-clasificacion">
  <div class="card">
   <h2>Clasificación</h2>
-  <p class="sub">Victoria 3 pts · desempate: diferencia de sets, cara a cara y diferencia de tantos · azul: playoff</p>
+  <p class="sub">Victoria 3 pts · desempate: diferencia de sets, cara a cara y diferencia de tantos · azul: playoff · toca un jugador para ver su ficha</p>
   <table><thead><tr><th style="text-align:center">#</th><th>Jugador</th><th>PJ</th><th>G</th><th class="hide-s">P</th><th class="hide-s">Racha</th><th>Sets</th><th class="hide-s">Tantos</th><th>Pts</th></tr></thead><tbody id="tb"></tbody></table>
   <div class="prog"><div class="bar"><i id="progBar" style="width:0"></i></div><span id="progTxt"></span></div>
  </div>
@@ -221,6 +221,31 @@ dialog input[type=number]{text-align:center;font:800 22px Unbounded,sans-serif}
 .btn.del{margin-right:auto;color:var(--rd);background:none;padding-inline:4px}
 .err{color:var(--rd);font-size:14px;min-height:1.4em;margin:10px 0 0}
 .plg{display:grid;gap:8px;margin-top:12px}
+.plb{display:flex;align-items:center;gap:10px;font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:4px 0;min-height:40px;text-align:left;cursor:pointer}
+.plb:hover span:last-child{text-decoration:underline;text-underline-offset:3px}
+#pl{width:min(560px,calc(100vw - 24px));max-height:88vh;overflow:auto;padding:0}
+.ph{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:14px;padding:20px 20px 16px;background:var(--hero);color:#fff}
+.ph .av{width:56px;height:56px;font-size:18px;box-shadow:0 0 0 3px #ffffff40}
+.ph h3{font-size:22px;margin:0 0 4px}.ph small{color:#a9d3d8;font-weight:600}
+.ph .x{margin-left:auto;align-self:flex-start;border:0;background:#ffffff1f;color:#fff;border-radius:50%;width:40px;height:40px;font-size:20px;line-height:1}
+.pb{padding:16px 20px 22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:10px}
+.tl{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--mut);font-weight:600}
+.tl b{display:block;color:var(--ink);font:800 19px/1.25 Unbounded,sans-serif;margin-top:3px;white-space:nowrap}
+.pb h4{font:800 15px Unbounded,sans-serif;margin:22px 0 8px}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rv:last-child{border-bottom:0}
+.rv .who{display:flex;align-items:center;gap:8px;font-weight:700}.rv .who .av{width:28px;height:28px;font-size:11px}
+.pill{font-size:12px;font-weight:800;border-radius:999px;padding:4px 9px;white-space:nowrap;background:var(--soft);color:var(--mut)}
+.pill.w{background:#19b36b22;color:#0f8a50}.pill.l{background:#ef3e4222;color:#c62a2e}
+:root[data-theme=dark] .pill.w{color:#4cd98f}:root[data-theme=dark] .pill.l{color:#ff7a7d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pill.w{color:#4cd98f}:root:not([data-theme=light]) .pill.l{color:#ff7a7d}}
+.bal{font-size:12px;color:var(--mut);font-weight:700;min-width:3.2em;text-align:right}
+.mt{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.mt:last-child{border-bottom:0}
+.mt .jn{font-size:12px;color:var(--mut);font-weight:700}
+.mt .sd{display:block;font-size:12px;color:var(--mut)}
+.mt .sc{font:800 16px Unbounded,sans-serif;white-space:nowrap}
 .sg{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
 .sg span{font-weight:700;font-size:14px;color:var(--mut)}.sgh b{text-align:center;font-size:14px;overflow-wrap:anywhere}
 </style>
@@ -234,6 +259,7 @@ dialog input[type=number]{text-align:center;font:800 22px Unbounded,sans-serif}
   <div class="acts"><button type="button" class="btn del" id="mDel">Borrar resultado</button><button type="button" class="btn" id="mCancel">Cancelar</button><button class="btn pri">Guardar</button></div>
  </form>
 </dialog>
+<dialog id="pl" aria-labelledby="plName"><div id="plBox"></div></dialog>
 <dialog id="cfg">
  <form id="cForm" method="dialog">
   <h3>Jugadores y reglas</h3>
@@ -259,7 +285,7 @@ let S=norm(JSON.parse($('state').textContent));
 let art,curJ=0,edit=null;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const nm=i=>esc(S.players[i]);
-const av=i=>`<span class="av" style="background:${COL[i]}">${esc(S.players[i].slice(0,2).toUpperCase())}</span>`;
+const av=i=>`<span class="av" style="background:${COL[i]}">${esc(S.players[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'').slice(0,2).toUpperCase())}</span>`;
 const key=(j,m)=>j+'-'+m;
 const played=()=>Object.keys(S.results).length;
 // result = array of set scores [[a,b],...]; best of 3
@@ -279,7 +305,7 @@ function table(){
 function renderTable(){
   const t=table(),p=played();
   $('tb').innerHTML=t.map((r,k)=>{const f=r.form.slice(-3);while(f.length<3)f.unshift(null);
-    return `<tr class="${k<4?'po':''} ${k===0&&p?'r1':''}"><td class="pos"><span class="rk">${k+1}</span></td><td><span class="pl">${av(r.i)}${nm(r.i)}</span></td><td>${r.pj}</td><td>${r.g}</td><td class="hide-s">${r.p}</td><td class="hide-s"><span class="fm">${f.map(x=>`<i class="${x===null?'':x?'w':'l'}"></i>`).join('')}</span></td><td>${sg(r.sf-r.sc)}</td><td class="hide-s">${sg(r.tf-r.tc)}</td><td class="pts"><b>${r.pts}</b></td></tr>`}).join('');
+    return `<tr class="${k<4?'po':''} ${k===0&&p?'r1':''}"><td class="pos"><span class="rk">${k+1}</span></td><td><button class="plb" type="button" data-pl="${r.i}">${av(r.i)}<span>${nm(r.i)}</span></button></td><td>${r.pj}</td><td>${r.g}</td><td class="hide-s">${r.p}</td><td class="hide-s"><span class="fm">${f.map(x=>`<i class="${x===null?'':x?'w':'l'}"></i>`).join('')}</span></td><td>${sg(r.sf-r.sc)}</td><td class="hide-s">${sg(r.tf-r.tc)}</td><td class="pts"><b>${r.pts}</b></td></tr>`}).join('');
   const jd=FIX.filter((jj,j)=>jj.every((_,m)=>S.results[key(j,m)])).length;
   $('progBar').style.width=(jd/NJ*100)+'%';
   $('progTxt').textContent=jd===NJ?'¡Liga terminada!':`${jd} de ${NJ} jornadas`;
@@ -313,6 +339,33 @@ function renderRes(){
   $('sum').innerHTML=n?`<div class="st">Jugados<b>${n}/3</b></div><div class="st">Sets disputados<b>${sets}</b></div><div class="st">Al tercer set<b>${tight}</b></div><div class="st">Tantos<b>${tot}</b></div>`:'';
 }
 function render(){renderTable();renderCal();renderRes()}
+function plData(i){
+  const ms=[];
+  FIX.forEach((jj,j)=>jj.forEach(([a,b],m)=>{if(a!==i&&b!==i)return;const home=a===i,opp=home?b:a,r=S.results[key(j,m)];
+    let me=null;if(r){const s=sm(r);me={sx:home?s.sa:s.sb,so:home?s.sb:s.sa,px:home?s.pa:s.pb,po:home?s.pb:s.pa,sets:r.map(q=>home?q:[q[1],q[0]])};me.win=me.sx>me.so}
+    ms.push({j,m,opp,me})}));
+  return ms}
+function openPl(i){
+  const t=table(),pos=t.findIndex(r=>r.i===i),R=t[pos],ms=plData(i),pl=ms.filter(x=>x.me);
+  let best=0,cur=0;pl.forEach(x=>{cur=x.me.win?cur+1:0;best=Math.max(best,cur)});
+  let now=0,nowW=null;for(let k=pl.length-1;k>=0;k--){const w=pl[k].me.win;if(nowW===null)nowW=w;if(w!==nowW)break;now++}
+  const pct=R.pj?Math.round(R.g/R.pj*100)+'%':'–';
+  const thirds=pl.filter(x=>x.me.sets.length===3),tw=thirds.filter(x=>x.me.win).length;
+  const racha=now?`${now} ${nowW?(now>1?'victorias':'victoria'):(now>1?'derrotas':'derrota')}`:'–';
+  const tiles=[['Posición',`${pos+1}.º`],['Puntos',R.pts],['Jugados',`${R.pj} de 10`],['Victorias',`${R.g} · ${pct}`],['Sets',`${R.sf}-${R.sc}`],['Tantos',`${R.tf}-${R.tc}`],['Racha actual',racha],['Mejor racha',best?best+' seguidas':'–'],['Tercer set',thirds.length?`${tw} de ${thirds.length}`:'–']];
+  const rivals=S.players.map((_,o)=>o).filter(o=>o!==i).map(o=>{const vs=ms.filter(x=>x.opp===o);let w=0,l=0;
+    const pills=vs.map(x=>x.me?`<span class="pill ${x.me.win?'w':'l'}">${x.me.sx}-${x.me.so}</span>`:`<span class="pill">J${x.j+1}</span>`).join(' ');
+    vs.forEach(x=>{if(x.me)x.me.win?w++:l++});
+    return `<div class="rv"><span class="who">${av(o)}${nm(o)}</span><span>${pills}</span><span class="bal">${w||l?`${w}-${l}`:''}</span></div>`}).join('');
+  const list=ms.map(x=>{const d=S.dates[x.j];
+    const res=x.me?`<span class="pill ${x.me.win?'w':'l'}">${x.me.win?'Gana':'Pierde'}</span>`:'<span class="pill">Pendiente</span>';
+    return `<div class="mt"><span class="jn">J${x.j+1}</span><span>vs ${nm(x.opp)}<span class="sd">${x.me?x.me.sets.map(q=>q.join('-')).join(' · '):(d?esc(fmtDate(d)):'Sin fecha')}</span></span><span>${x.me?`<span class="sc">${x.me.sx}-${x.me.so}</span> `:''}${res}</span></div>`}).join('');
+  $('plBox').innerHTML=`<div class="ph">${av(i)}<div><h3 id="plName">${nm(i)}</h3><small>${pos+1}.º en la clasificación · ${R.pts} pts</small></div><button class="x" id="plX" type="button" aria-label="Cerrar">×</button></div>
+   <div class="pb"><div class="tiles">${tiles.map(([k,v])=>`<div class="tl">${k}<b>${esc(v)}</b></div>`).join('')}</div>
+   <h4>Contra cada rival</h4>${rivals}
+   <h4>Sus partidos</h4>${list}</div>`;
+  $('pl').showModal();$('plX').focus()}
+$('pl').addEventListener('click',e=>{if(e.target===$('pl'))$('pl').close()});
 
 function show(v){if(!['clasificacion','calendario','resultados','playoffs'].includes(v))v='clasificacion';
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
@@ -341,6 +394,8 @@ async function save(){
 
 document.addEventListener('click',e=>{
   if(e.target.closest('#cfgBtn')){openCfg();return}
+  const pb=e.target.closest('[data-pl]');if(pb){openPl(+pb.dataset.pl);return}
+  if(e.target.closest('#plX')){$('pl').close();return}
   const m=e.target.closest('[data-j]');if(m){openM(+m.dataset.j,+m.dataset.m);return}
   const c=e.target.closest('[data-c]');if(c){curJ=+c.dataset.c;ls.set('ligaTossitView',String(curJ));renderRes()}
 });
@@ -398,7 +453,7 @@ gF.addEventListener('submit',async e=>{e.preventDefault();gE.textContent='';
   $('gP').value='';if(ok)window.scrollTo(0,0);else $('gP').focus()});
 $('outBtn').onclick=()=>logout();
 {const sv=ls.get('ntlCred');if(sv&&CFG.url){try{const c=JSON.parse(sv);gE.textContent='Entrando…';login(c.u,c.p,true).then(ok=>{if(!ok)logout()})}catch(_){}}}
-setInterval(()=>{if(cred&&document.visibilityState==='visible'&&!$('dlg').open&&!$('cfg').open)load().catch(()=>{})},30000);
+setInterval(()=>{if(cred&&document.visibilityState==='visible'&&!$('dlg').open&&!$('cfg').open&&!$('pl').open)load().catch(()=>{})},30000);
 }
 </script>
 </body>
