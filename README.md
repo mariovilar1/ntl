@@ -7,7 +7,7 @@ Liga de Tossit de la oficina: 6 jugadores, a ida y vuelta en 10 jornadas (dos pa
 ## Cómo funciona
 
 - `index.html`: la aplicación (clasificación, calendario, resultados por jornada y playoffs).
-- `config.js`: URL y clave pública (anon) del proyecto de Supabase.
+- `config.js`: URL y clave publicable (sb_publishable_...) del proyecto de Supabase.
 - `supabase/schema.sql`: tablas y funciones de la base de datos.
 
 Los resultados se guardan en Supabase. Las tablas no se pueden leer directamente: la página llama a las funciones `ntl_load` y `ntl_save`, que comprueban usuario y contraseña en el servidor.

@@ -377,7 +377,7 @@ window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 const CFG=window.NTL_CONFIG||{};
 let cred=null,ver=0;
 async function rpc(fn,body){
-  const r=await fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+CFG.key},body:JSON.stringify(body)});
+  const r=await fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key},body:JSON.stringify(body)});
   const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(_){}
   if(!r.ok){const e=new Error((j&&j.message)||t||String(r.status));e.code=j&&j.code;throw e}
   return j}
